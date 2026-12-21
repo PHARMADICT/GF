@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Incentive Ledger</title>
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ledger">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+:root{--bg:#f3f5f7;--card:#fff;--ink:#16202a;--mute:#5f6d7a;--line:#dde3e8;--pri:#0f766e;--pri-ink:#fff;--warn:#b45309;--bad:#b91c1c;--amber:#fbbf24;--r:12px;--ok:#0f766e;--chk1:#f7f9fb;--chk2:#eaeef2}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1418;--card:#18212a;--ink:#e8eef2;--mute:#9aa9b6;--line:#2a3641;--pri:#2dd4bf;--pri-ink:#04201c;--warn:#fbbf24;--bad:#f87171;--ok:#2dd4bf;--chk1:#151d25;--chk2:#1e2934}}
+html[data-theme=dark]{--bg:#0e1418;--card:#18212a;--ink:#e8eef2;--mute:#9aa9b6;--line:#2a3641;--pri:#2dd4bf;--pri-ink:#04201c;--warn:#fbbf24;--bad:#f87171;--ok:#2dd4bf;--chk1:#151d25;--chk2:#1e2934}
+html[data-theme=light]{--bg:#f3f5f7;--card:#fff;--ink:#16202a;--mute:#5f6d7a;--line:#dde3e8;--pri:#0f766e;--pri-ink:#fff;--warn:#b45309;--bad:#b91c1c;--ok:#0f766e;--chk1:#f7f9fb;--chk2:#eaeef2}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+header{background:var(--pri);color:var(--pri-ink);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{font-size:1.05rem;margin:0;flex:1}
+.hbtn{background:rgba(255,255,255,.15);border:0;color:inherit;border-radius:8px;min-height:44px;min-width:44px;font-size:1rem;cursor:pointer;padding:0 10px}
+.hbtn:disabled{opacity:.4;cursor:not-allowed}
+#off{display:none;background:var(--amber);color:#3b2a00;font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:99px}
+main{flex:1;overflow-y:auto;padding:10px 10px 96px;width:100%;max-width:980px;margin:0 auto}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--mute);padding:12px 2px;font:inherit;font-weight:600;font-size:.78rem;cursor:pointer;min-height:48px}
+nav button[aria-current=page]{color:var(--pri);box-shadow:inset 0 3px 0 var(--pri)}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:7px 10px;cursor:pointer;min-height:40px}
+button.pri{background:var(--pri);color:var(--pri-ink);border-color:var(--pri);font-weight:600}
+button.sm{padding:5px 9px;min-height:34px;font-size:.78rem}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
+.row{display:flex;gap:6px;align-items:center}.row>*{flex:1}
+.row.wrap{flex-wrap:wrap}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border-radius:99px;padding:6px 13px;min-height:38px;font-size:.82rem;white-space:nowrap}
+.chip.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri);font-weight:700}
+
+/* Suggestions */
+.sugg-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;margin:4px 0 10px}
+.sugg-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sugg-title{font-size:.8rem;font-weight:800;letter-spacing:.02em;color:var(--ink);display:flex;align-items:center;gap:6px}
+.sugg-toggle{border:0;background:transparent;color:var(--pri);font-weight:700;font-size:.78rem;min-height:36px;padding:4px 8px;cursor:pointer}
+.sugg-rail{display:flex;gap:8px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:thin}
+.sugg-card{flex:0 0 auto;width:118px;display:flex;flex-direction:column;gap:4px;padding:7px;border-radius:11px;border:1px solid var(--line);background:var(--bg);text-align:left;cursor:pointer;position:relative;transition:transform .12s ease,border-color .15s ease;min-height:44px}
+.sugg-card:hover{border-color:var(--pri)}
+.sugg-card.hit{transform:scale(.95);border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.sugg-top{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%}
+.sugg-brand{font-size:.66rem;font-weight:900;color:var(--pri);letter-spacing:.04em}
+.sugg-cnt{font-size:.66rem;font-weight:800;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,var(--amber) 28%,var(--card));color:var(--warn)}
+.sugg-img{width:100%;height:52px;object-fit:contain;background:transparent;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.14))}
+.sugg-sc{font-size:.76rem;font-weight:800;color:var(--ink);line-height:1.15;word-break:break-word}
+.sugg-nm{font-size:.66rem;color:var(--mute);line-height:1.15;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.sugg-empty{font-size:.78rem;color:var(--mute);padding:6px 0 2px}
+
+/* Grid */
+.grid-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 8px;font-size:.76rem;color:var(--mute);flex-wrap:wrap}
+.grid-tools label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;font-weight:600;color:var(--ink);min-height:36px}
+.grid-tools input[type=checkbox]{width:16px;height:16px;accent-color:var(--pri);margin:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 auto 16px;max-width:520px}
+.tile-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tile-head-bar{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 2px}
+.brand-code{font-weight:900;font-size:.82rem;letter-spacing:.05em;color:var(--pri);text-transform:uppercase;line-height:1.1}
+.tile-badges{display:flex;align-items:center;gap:4px}
+.click-pill{font-size:.66rem;font-weight:800;padding:2px 6px;border-radius:99px;background:color-mix(in srgb,var(--amber) 24%,var(--card));color:var(--warn);line-height:1.2}
+.photo-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:36px;min-height:36px;padding:0;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--mute);font-size:.9rem;cursor:pointer;flex-shrink:0}
+.photo-btn:hover{color:var(--pri);border-color:var(--pri)}
+.tile-box{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;aspect-ratio:1/1;border-radius:14px;border:1.5px dashed var(--line);background:var(--card);padding:10px;cursor:pointer;transition:transform .14s ease,border-color .15s ease,box-shadow .15s ease,background .15s ease;overflow:hidden;text-align:center}
+.tile-box:hover{border-color:var(--pri)}
+.tile-box.has-photo{background:transparent;border:1.5px solid transparent;padding:4px}
+.tile-box.has-photo:hover{border-color:color-mix(in srgb,var(--pri) 45%,transparent);background:color-mix(in srgb,var(--pri) 5%,transparent)}
+.tile-box.drag-over{border:2px dashed var(--pri)!important;background:color-mix(in srgb,var(--pri) 14%,transparent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 22%,transparent)}
+.tile-box.hit{transform:scale(.95);box-shadow:0 0 0 3px var(--amber);border-color:var(--amber)!important}
+.tile-media{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;width:100%;height:100%}
+.tile-media img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;background:transparent;pointer-events:none;filter:drop-shadow(0 6px 12px rgba(0,0,0,.16))}
+.drop-hint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;color:var(--mute);padding:6px;pointer-events:none}
+.drop-hint .ph-brand{font-weight:900;font-size:.92rem;color:var(--pri);opacity:.8}
+.drop-hint .ph-sc{font-weight:700;font-size:.76rem;color:var(--ink);opacity:.78}
+.drop-hint .ph-add{font-size:.74rem;color:var(--mute);margin-top:2px}
+.tile-meta{padding:0 2px;cursor:pointer;display:flex;flex-direction:column;gap:2px;background:transparent;border:0;text-align:left;min-height:44px}
+.tile-short{font-weight:800;font-size:.9rem;color:var(--ink);letter-spacing:.01em;line-height:1.2;word-break:break-word}
+.tile-full{font-size:.78rem;color:var(--mute);line-height:1.28;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.tile-promo{font-size:.72rem;color:var(--bad);font-weight:700}
+.tile-promo s{color:var(--mute);font-weight:400;margin-right:4px}
+
+/* Photo editor */
+.checker-stage{width:100%;height:200px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:10px;background-image:linear-gradient(45deg,var(--chk2) 25%,transparent 25%),linear-gradient(-45deg,var(--chk2) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--chk2) 75%),linear-gradient(-45deg,transparent 75%,var(--chk2) 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:var(--chk1)}
+.checker-stage img{max-width:92%;max-height:92%;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}
+.tol-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.tol-row input[type=range]{flex:1;accent-color:var(--pri);padding:0}
+.note-sm{font-size:.75rem;color:var(--mute);margin:0 0 10px;line-height:1.35}
+.storage-bar{font-size:.76rem;color:var(--mute);background:var(--bg);padding:8px 10px;border-radius:9px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+/* Tables */
+.bar2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.bar2 label{display:flex;gap:6px;align-items:center;font-weight:700;font-size:.82rem}
+.bar2 input{width:70px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:.8rem}
+th{background:var(--pri);color:var(--pri-ink);text-align:left;padding:6px;font-size:.74rem;position:sticky;top:0}
+td{padding:2px 4px;border-bottom:1px solid var(--line)}
+td input{width:100%;border:0;background:transparent;padding:6px 4px;min-height:32px}
+.q{display:flex;align-items:center;gap:2px;min-width:118px}.q input{width:54px;text-align:center}.q button{width:32px;padding:0;min-height:32px}
+.gh td{background:color-mix(in srgb,var(--pri) 14%,var(--card));padding:6px}
+.gb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gb label{display:flex;gap:4px;align-items:center;font-weight:700}.gb input{border:1px solid var(--line);background:var(--card);min-width:140px}
+.st td,.gt td{font-weight:700;padding:7px 6px;background:var(--bg)}.gt td{background:var(--pri);color:var(--pri-ink)}
+.num{text-align:right;white-space:nowrap}
+.inc-badge{border:0;background:color-mix(in srgb,var(--pri) 16%,var(--card));color:var(--pri);font-weight:800;padding:3px 8px;min-height:28px;font-size:.72rem;border-radius:99px}
+.inc-badge.over{background:var(--amber);color:#3b2a00}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px}
+.card h2{font-size:.95rem;margin:0 0 8px}
+.card label{display:block;font-size:.82rem;color:var(--mute);margin-bottom:8px}.card label input{display:block;width:100%;margin-top:3px;color:var(--ink)}
+.boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.boxes div{background:var(--bg);border-radius:9px;padding:8px}.boxes small{display:block;color:var(--mute);font-size:.65rem}.boxes b{font-size:1rem}
+.boxes4{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.boxes4 div{background:var(--bg);border-radius:9px;padding:8px}.boxes4 small{display:block;color:var(--mute);font-size:.65rem}.boxes4 b{font-size:1rem}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item small{display:block;color:var(--mute)}
+.cat-thumb{width:40px;height:40px;object-fit:contain;border-radius:8px;background:transparent;flex-shrink:0}
+.badge{font-size:.68rem;font-weight:700;border-radius:99px;padding:2px 8px;background:var(--bg)}.ok{color:var(--ok)}.pend{color:var(--warn)}.over{color:var(--ok)}
+.empty{text-align:center;color:var(--mute);padding:22px}
+dialog{border:0;border-radius:var(--r);padding:16px;width:min(94vw,440px);background:var(--card);color:var(--ink);max-height:88vh;overflow-y:auto}dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 10px;font-size:1rem}
+dialog label{display:block;margin-bottom:8px;font-size:.82rem;color:var(--mute)}dialog input,dialog textarea,dialog select{display:block;width:100%;margin-top:3px;color:var(--ink)}
+
+#rb{position:fixed;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:var(--r);padding:10px;display:none;gap:8px;flex-direction:column;z-index:6;max-width:640px;margin:0 auto}
+#rb.on{display:flex}#rb .row{flex-wrap:wrap}#rb button{flex:1 1 auto;color:var(--ink)}
+#banner{display:none;position:fixed;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px;border-radius:var(--r);align-items:center;gap:8px;z-index:5}#banner span{flex:1;font-size:.85rem}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 15px;border-radius:99px;font-size:.82rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;display:flex;gap:10px;align-items:center;max-width:92vw}#toast.on{opacity:1;pointer-events:auto}#toast button{background:transparent;border:0;color:var(--amber);font-weight:700;padding:0 4px;min-height:auto}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(min-width:640px){.grid2{gap:16px}.boxes4{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:360px){.boxes{grid-template-columns:1fr}.boxes4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Entries</h1>
+  <button id="undoBtn" class="hbtn" aria-label="Undo" title="Undo" disabled>↩️</button>
+  <button id="redoBtn" class="hbtn" aria-label="Redo" title="Redo" disabled>↪️</button>
+  <span id="off" role="status"></span>
+  <button id="themeBtn" class="hbtn" aria-label="Toggle theme" title="Toggle theme">🌓</button>
+</header>
+<main id="main"></main>
+<nav aria-label="Main">
+  <button data-act="nav" data-id="dash">DASH</button>
+  <button data-act="nav" data-id="entries">ENTRIES</button>
+  <button data-act="nav" data-id="ledger">LEDGER</button>
+  <button data-act="nav" data-id="reports">REPORTS</button>
+  <button data-act="nav" data-id="products">PRODUCTS</button>
+  <button data-act="nav" data-id="history">HISTORY</button>
+  <button data-act="nav" data-id="settings">SETTINGS</button>
+</nav>
+<div id="rb" role="region" aria-live="polite" aria-label="Confirm entry"></div>
+<div id="banner" role="region" aria-label="Install app"><span>Install Incentive Ledger for offline use.</span><button class="pri sm" data-act="install">Install</button><button class="sm" data-act="dismiss" aria-label="Dismiss">✕</button></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="status" class="sr-only" role="status" aria-live="polite"></div>
+<dialog id="dlg" aria-modal="true"></dialog>
+<dialog id="ios"><h2>Install on iPhone / iPad</h2><ol><li>Tap <b>Share</b> in Safari.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol><form method="dialog"><button class="pri" style="width:100%">Got it</button></form></dialog>
+<script>
+"use strict";
+/* ============================================================================
+   Incentive Ledger — consolidated build
+   Local-only. Promo fields included but off. Per-row + per-store incentive.
+   ========================================================================== */
+const KEY = 'incentiveledger.v2';
+const OLD_KEY = 'incentiveledger.v1';
+const THEME_KEY = 'incentiveledger.theme';
+const DB_VERSION = 2;
+const MAX_IMG_BYTES = 180000;
+const $ = s => document.querySelector(s);
+
+const BR = { 'W-H': 'WHITE HEALTH', 'K-V': 'KEENVITA', 'H-A': 'HEALTH AID', 'P-P': "PURITAN'S PRIDE", 'PAX': 'PAXAS / TAUROPAX', 'G-R': 'GLOW RADIANCE' };
+const CAT = `W-H|MAGNESIUM GLYCINATE|WHITE HEALTH MAGNESIUM GLYCINATE|189
+W-H|MAGNESIUM (PROMO)|WHITE HEALTH MAGNESIUM GLYCINATE (SALE)|143.5
+W-H|PROBIOTIC XTRA|WHITE HEALTH PROBIOTIC XTRA|310
+W-H|VITA C-1000 LIPO|WHITE HEALTH VITA C-1000 LIPOSOMAL|160
+W-H|SLIM DETOX CAPS|WHITE HEALTH SLIM DETOX CAPS|189
+W-H|COQ 10 30S|WHITE HEALTH COQ 10 30S|229.05
+W-H|COQ10 100MG 60S|WHITE HEALTH COQ10 100MG 60S|240
+W-H|VIT D3 FORTE|WHITE HEALTH VIT D3 FORTE|208
+W-H|OMEGA 3 TRIPLE|WHITE HEALTH OMEGA 3 TRIPLE STRENGTH 90S|275
+K-V|OMEGA 3 2000MG|KEENVITA OMEGA 3 2000MG|299
+K-V|MOVFLEX JOINT|KEENVITA MOVFLEX JOINT CARE|299
+K-V|MULTICOMPLETE|KEENVITA MULTICOMPLETE|225
+K-V|MAGNESIUM 500MG|KEENVITA MAGNESIUM GLYCINATE 500MG 60S|189
+K-V|VIT D3 5000 IU|KEENVITA VITAMIN D3 5000 IU 120 SOFTGELS|145
+K-V|COQ10 200MG|KEENVITA COQ10 200MG 60 CAPSULES|260
+H-A|HAIR VIT CAPS|HEALTH AID HAIR VIT CAPS|126
+H-A|KIDS PROBIO|HEALTH AID KIDS PROBIO|126
+H-A|FEMEMVIT TABS|HEALTH AID FEMEMVIT TABS|126
+H-A|MAGNESIUM BISGLY|HEALTH AID MAGNESIUM BISGLYCINATE|200
+H-A|MAGNESIUM 100|HEALTH AID MAGNESIUM BISGLYCINATE|100
+H-A|PSYLLIUM HUSK|HEALTH AID PSYLLIUM HUSK|152.25
+H-A|VITAMIN B50|HEALTH AID VITAMIN B50 COMPLEX|73.5
+H-A|VIT C ORANGE|HEALTH AID VIT C 1000MG EFF ORANGE|42.5
+H-A|VIT C BLKCRNT|HEALTH AID VIT C 1000MG EFF BLKCRNT|42.34
+H-A|ZIMACAL EFF|HEALTH AID ZIMACAL EFFERVESCENT|100
+H-A|KIDZ OMEGA LIQ|HEALTH AID KIDZ OMEGA LIQUID|157.5
+H-A|LIVER CARE TAB|HEALTH AID LIVER CARE TAB|220.5
+H-A|OSTEZOIN 90S|HEALTH AID OSTEZOIN TAB 90S|145
+H-A|CARBOSLIM 60S|HEALTH AID CARBOSLIM CAPS 60S|155
+P-P|COLLAGEN 1000MG|PURITAN'S PRIDE HYDROLYZED COLLAGEN 1000MG 180 TABS|165
+P-P|MELATONIN 3MG|PURITAN'S PRIDE MELATONIN 3MG 120 TABLETS|75
+P-P|BIOTIN 10000MCG|PURITAN'S PRIDE BIOTIN 10000 MCG 100 SOFTGELS|110
+P-P|L-CARNITINE 500|PURITAN'S PRIDE L-CARNITINE 500MG 60 TABLETS|135
+P-P|GLUCOSAMINE|PURITAN'S PRIDE GLUCOSAMINE CHONDROITIN COMPLEX 90S|145
+P-P|VIT C ROSE HIPS|PURITAN'S PRIDE VITAMIN C 1000MG WITH ROSE HIPS 100S|95
+PAX|TAUROPAX FORCE|TAUROPAX FORCE 60 CAPSULES|290
+PAX|BELLY FAT 120S|PAXAS BELLY FAT 120 CAPS|210
+PAX|SLIMMING EFF|PAXAS SLIMMING TABS 20 EFFERVESCENT|95
+PAX|SERENITY SHOTS|PAXAS SERENITY SHOTS 60ML|45
+G-R|VIRILE PERFORM|GLOW RADIANCE VIRILE ENHA PERFORM|252`;
+
+/* ---------- Helpers ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const p2 = n => String(n).padStart(2, '0');
+const r2 = n => Math.round((+n || 0) * 100) / 100;
+const m = n => r2(n).toFixed(2);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
+const fd = d => d.split('-').reverse().join('-');
+const ddmmyy = d => d.slice(8, 10) + d.slice(5, 7) + d.slice(2, 4);
+const monthOf = d => d.slice(0, 7);
+const monthLabel = ym => { const [y, mo] = ym.split('-'); const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return `${names[+mo - 1]} ${y}`; };
+const validIso = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v)) && !isNaN(new Date(v + 'T00:00:00Z'));
+const brandShort = b => String(b || '').replace(/-/g, '').toUpperCase();
+function deriveShortCode(name, price) {
+  const clean = String(name || '').replace(/[()]/g, ' ').trim();
+  const words = clean.split(/[\s\-/]+/).filter(Boolean);
+  const parts = [];
+  for (let i = 0; i < words.length && parts.length < 2; i++) {
+    const w = words[i].toUpperCase();
+    parts.push(w.length <= 4 && /\d/.test(w) ? w : w.slice(0, 3));
+  }
+  const ps = (price !== '' && price != null && !Number.isNaN(+price)) ? String(+price) : '';
+  return [...parts, ps].filter(Boolean).join('-');
+}
+const shortCodeOf = c => (c.sc && c.sc.trim()) ? c.sc.trim() : deriveShortCode(c.n, c.p);
+
+function migrateCatItem(c) {
+  if (typeof c.clicks !== 'number') c.clicks = 0;
+  if (typeof c.lastUsed !== 'number') c.lastUsed = 0;
+  if (typeof c.img !== 'string') c.img = '';
+  if (!c.sc) c.sc = deriveShortCode(c.n, c.p);
+  if (typeof c.promoPrice !== 'number') c.promoPrice = 0;
+  if (typeof c.promoFrom !== 'string') c.promoFrom = '';
+  if (typeof c.promoUntil !== 'string') c.promoUntil = '';
+  if (typeof c.promoOn !== 'boolean') c.promoOn = false;
+  if (typeof c.deleted !== 'boolean') c.deleted = false;
+  return c;
+}
+
+/* ---------- Seed + load with migration ---------- */
+const seed = () => ({
+  v: DB_VERSION,
+  stores: ['Dubai Mall', 'Residence Tower', 'IBN Battuta'],
+  cur: 'Dubai Mall',
+  cat: CAT.split('\n').map(l => { const [b, n, f, p] = l.split('|'); return migrateCatItem({ id: uid(), b, n, f, p: +p }); }),
+  rows: [], dayStore: {}, extra: [],
+  inc: 10, storeInc: {},
+  sentUpTo: '', received: 0,
+  autoCutout: true, cutoutTol: 42, suggOpen: true
+});
+
+function dedupeIds(arr) {
+  const seen = new Set();
+  arr.forEach((x, i) => { if (!x.id || seen.has(x.id)) { let id = x.id || uid(); while (seen.has(id)) id = uid(); x.id = id; } seen.add(x.id); });
+}
+
+function loadDb() {
+  try {
+    let raw = localStorage.getItem(KEY);
+    let d = raw ? JSON.parse(raw) : null;
+    if (!d) {
+      // one-time migration from v1
+      const old = localStorage.getItem(OLD_KEY);
+      if (old) d = JSON.parse(old);
+    }
+    if (!d || typeof d !== 'object') return seed();
+    d.v = DB_VERSION;
+    if (!Array.isArray(d.cat) || !d.cat.length) d.cat = seed().cat;
+    d.cat.forEach(migrateCatItem);
+    if (!Array.isArray(d.rows)) d.rows = [];
+    d.rows = d.rows.filter(r => r && r.id && validIso(r.date) && r.item && (+r.qty >= 0) && (+r.price >= 0));
+    if (!d.dayStore || typeof d.dayStore !== 'object') d.dayStore = {};
+    if (!Array.isArray(d.extra)) d.extra = [];
+    if (!Array.isArray(d.stores) || !d.stores.length) d.stores = ['Dubai Mall'];
+    if (!d.stores.includes(d.cur)) d.cur = d.stores[0];
+    if (typeof d.inc !== 'number' || d.inc < 1 || d.inc > 100) d.inc = 10;
+    if (!d.storeInc || typeof d.storeInc !== 'object') d.storeInc = {};
+    if (typeof d.sentUpTo !== 'string') d.sentUpTo = '';
+    if (typeof d.received !== 'number') d.received = 0;
+    if (typeof d.autoCutout !== 'boolean') d.autoCutout = true;
+    if (typeof d.cutoutTol !== 'number') d.cutoutTol = 42;
+    if (typeof d.suggOpen !== 'boolean') d.suggOpen = true;
+    dedupeIds(d.cat); dedupeIds(d.rows);
+    return d;
+  } catch (e) { return seed(); }
+}
+
+let db = loadDb();
+
+const storageUsedKB = () => { try { return Math.round((JSON.stringify(db).length * 2) / 1024); } catch (e) { return 0; } };
+const save = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch (e) { toast('Storage full — export Backup JSON or remove large photos'); return false; }
+};
+
+/* ---------- Derived values ---------- */
+const dates = () => [...new Set([...db.rows.filter(r => !r.deleted).map(r => r.date), ...db.extra])].sort();
+const rowsOf = d => db.rows.filter(r => r.date === d && !r.deleted);
+const storeOf = d => db.dayStore[d] ?? rowsOf(d)[0]?.place ?? db.cur;
+const incFor = d => { const s = storeOf(d); return (db.storeInc && db.storeInc[s] != null) ? +db.storeInc[s] : db.inc; };
+const pctOf = e => (e && e.pct != null && isFinite(e.pct)) ? +e.pct : incFor(e.date);
+const dsum = d => rowsOf(d).reduce((a, r) => { const t = r.qty * r.price; a.q += r.qty; a.t += t; a.i += t * pctOf(r) / 100; return a; }, { q: 0, t: 0, i: 0 });
+const allSum = () => dates().reduce((a, d) => { const s = dsum(d); a.q += s.q; a.t += s.t; a.i += s.i; return a; }, { q: 0, t: 0, i: 0 });
+const monthDates = ym => dates().filter(d => monthOf(d) === ym);
+
+/* promo helpers */
+function curPrice(c, d) {
+  const p = +c.promoPrice;
+  if (!(p > 0) || c.promoOn === false) return +c.p;
+  if (c.promoFrom && d < c.promoFrom) return +c.p;
+  if (c.promoUntil && d > c.promoUntil) return +c.p;
+  return p;
+}
+const onPromo = (c, d) => curPrice(c, d) < +c.p;
+const promoLabel = c => `PROMO ${Math.round((1 - c.promoPrice / c.p) * 100)}% OFF`;
+
+/* fingerprint for merge-on-edit */
+const normName = s => String(s || '').trim().toUpperCase().replace(/\s+/g, ' ');
+const fp = (date, full, price, place) => `r_${date.replace(/-/g, '')}_${date}_${normName(full)}_${r2(price)}_${normName(place)}`;
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+const toast = (t, action) => {
+  const e = $('#toast');
+  e.innerHTML = `<span>${esc(t)}</span>` + (action ? `<button id="toastAct">${esc(action.label)}</button>` : '');
+  if (action) $('#toastAct').onclick = () => { action.fn(); e.classList.remove('on'); };
+  e.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { e.classList.remove('on'); }, action ? 8000 : 2500);
+  const st = $('#status'); if (st) st.textContent = t;
+};
+document.addEventListener('click', e => { const t = e.target.closest('#toast'); if (!t) { const to = $('#toast'); if (to.classList.contains('on')) to.classList.remove('on'); } }, true);
+
+/* ---------- Undo / redo ---------- */
+let undoS = [], redoS = [];
+const snapStr = () => JSON.stringify({ rows: db.rows, cat: db.cat, inc: db.inc, storeInc: db.storeInc, dayStore: db.dayStore, extra: db.extra, sentUpTo: db.sentUpTo, received: db.received });
+function snap() { undoS.push(snapStr()); if (undoS.length > 100) undoS.shift(); redoS = []; updUR(); }
+function updUR() { const u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = !undoS.length; if (r) r.disabled = !redoS.length; }
+function undo() { if (!undoS.length) return; redoS.push(snapStr()); Object.assign(db, JSON.parse(undoS.pop())); save(); render(); updUR(); toast('Undone'); }
+function redo() { if (!redoS.length) return; undoS.push(snapStr()); Object.assign(db, JSON.parse(redoS.pop())); save(); render(); updUR(); toast('Redone'); }
+
+/* ---------- Photo pipeline ---------- */
+function cutoutImageElement(img, removeBg, tolerance, maxDim) {
+  const MAX = maxDim || 512;
+  const scale = Math.min(1, MAX / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+  const w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+  const h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.clearRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+  if (removeBg && tolerance > 0) {
+    const imgData = ctx.getImageData(0, 0, w, h); const d = imgData.data;
+    const corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h - 1) * w + (w - 1)) * 4];
+    const hasNativeAlpha = corners.some(idx => d[idx + 3] < 240);
+    if (!hasNativeAlpha) {
+      let br = 0, bg = 0, bb = 0;
+      corners.forEach(idx => { br += d[idx]; bg += d[idx + 1]; bb += d[idx + 2]; });
+      br /= 4; bg /= 4; bb /= 4;
+      const visited = new Uint8Array(w * h); const queue = new Int32Array(w * h);
+      let head = 0, tail = 0;
+      const hardTol = tolerance, softTol = tolerance + 28;
+      const dist = idx => Math.hypot(d[idx] - br, d[idx + 1] - bg, d[idx + 2] - bb);
+      const push = (x, y) => { const p = y * w + x; if (visited[p]) return; visited[p] = 1; if (dist(p * 4) <= softTol) queue[tail++] = p; };
+      for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+      for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+      while (head < tail) {
+        const p = queue[head++], idx = p * 4, dVal = dist(idx);
+        if (dVal <= hardTol) d[idx + 3] = 0; else d[idx + 3] = Math.round(d[idx + 3] * ((dVal - hardTol) / (softTol - hardTol)));
+        const x = p % w, y = (p / w) | 0;
+        if (dVal <= hardTol + 12) { if (x > 0) push(x - 1, y); if (x < w - 1) push(x + 1, y); if (y > 0) push(x, y - 1); if (y < h - 1) push(x, y + 1); }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+  }
+  return cv.toDataURL('image/png');
+}
+function encodeWithCap(img, removeBg, tolerance) {
+  let out = '';
+  for (const sz of [512, 360, 260, 190]) { out = cutoutImageElement(img, removeBg, tolerance, sz); if (out.length <= MAX_IMG_BYTES) break; }
+  return out;
+}
+function loadFileToImage(file, cb) {
+  if (!file || !file.type.startsWith('image/')) { toast('Please select or drop an image file'); return; }
+  const reader = new FileReader();
+  reader.onload = () => { const img = new Image(); img.onload = () => cb(img); img.onerror = () => toast('Could not decode image'); img.src = reader.result; };
+  reader.readAsDataURL(file);
+}
+function attachPhotoQuick(id, file) {
+  const c = db.cat.find(x => x.id === id); if (!c) return;
+  loadFileToImage(file, img => {
+    const prev = c.img; c.img = encodeWithCap(img, db.autoCutout, db.cutoutTol);
+    if (!save()) { c.img = prev; return; }
+    updateEntriesPanels(true);
+    toast(`Photo saved for ${shortCodeOf(c)}`, { label: 'Tune BG', fn: () => openPhotoEditor(id, img) });
+  });
+}
+
+/* ---------- Dialog helpers ---------- */
+function setDlgTitle(text) {
+  const h = $('#dlg').querySelector('h2'); if (h) { h.id = 'dlgTitle'; $('#dlg').setAttribute('aria-labelledby', 'dlgTitle'); }
+}
+function confirmModal(title, message, okLabel, cb) {
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2><p style="margin:0 0 14px;color:var(--mute);font-size:.9rem">${esc(message)}</p>
+  <div class="row"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="pri">${esc(okLabel || 'Confirm')}</button></div></form>`;
+  setDlgTitle();
+  d.querySelector('form').onsubmit = e => { if (e.submitter && e.submitter.value === 'ok') cb(); };
+  d.showModal();
+}
+function form(title, fields, cb, extraHtml) {
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2>${fields.map(f => {
+    if (f.t === 'area') return `<label>${esc(f.l)}<textarea name="${f.k}" rows="9" placeholder="${esc(f.ph || '')}">${esc(f.v || '')}</textarea></label>`;
+    if (f.t === 'select') return `<label>${esc(f.l)}<select name="${f.k}">${f.opts.map(o => `<option value="${esc(o.v)}" ${o.v === f.v ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select></label>`;
+    return `<label>${esc(f.l)}<input name="${f.k}" type="${f.t || 'text'}" value="${esc(f.v ?? '')}" placeholder="${esc(f.ph || '')}" ${f.t === 'number' ? 'step="any" min="0" inputmode="decimal"' : ''} ${f.req ? 'required' : ''}></label>`;
+  }).join('')}${extraHtml || ''}
+  <div class="row"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="pri">Save</button></div></form>`;
+  setDlgTitle();
+  d.querySelector('form').onsubmit = e => {
+    if (!e.submitter || e.submitter.value !== 'ok') return;
+    const v = Object.fromEntries(new FormData(e.target));
+    const before = snapStr();
+    cb(v);
+    if (!save()) { Object.assign(db, JSON.parse(before)); render(); return; }
+    render();
+  };
+  d.showModal();
+}
+
+/* ---------- Views ---------- */
+const views = {};
+let view = 'dash', curDate = today(), qStr = '', fb = 'ALL', lastTapById = {}, last = null, bt = null;
+const titles = { dash: 'Dashboard', entries: 'Entries', ledger: 'Ledger', history: 'History' };
+
+/* --- Dash --- */
+views.dash = function () {
+  const g = allSum(); const td = dsum(today()); const ym = monthOf(today());
+  const mtd = monthDates(ym).reduce((a, d) => { const s = dsum(d); a.q += s.q; a.t += s.t; a.i += s.i; return a; }, { q: 0, t: 0, i: 0 });
+  const rawPend = g.i - db.received; const pend = Math.max(0, rawPend); const over = rawPend < -0.005;
+  const prod = {};
+  db.rows.filter(r => !r.deleted).forEach(r => { const k = r.item; prod[k] = prod[k] || { q: 0, t: 0, i: 0 }; prod[k].q += r.qty; prod[k].t += r.qty * r.price; prod[k].i += r.qty * r.price * pctOf(r) / 100; });
+  const top = Object.entries(prod).sort((a, b) => b[1].t - a[1].t).slice(0, 5);
+  const recent = dates().slice(-5).reverse();
+  return `<div class="card"><h2>Today · ${fd(today())}</h2>
+    <div class="boxes4"><div><small>TODAY SALES</small><b>${m(td.t)}</b></div><div><small>TODAY INCENTIVE</small><b>${m(td.i)}</b></div><div><small>ITEMS SOLD</small><b>${r2(td.q)}</b></div><div><small>STORE</small><b style="font-size:.8rem">${esc(storeOf(today()))}</b></div></div></div>
+  <div class="card"><h2>This month · ${monthLabel(ym)}</h2>
+    <div class="boxes4"><div><small>MONTH SALES</small><b>${m(mtd.t)}</b></div><div><small>MONTH INCENTIVE</small><b>${m(mtd.i)}</b></div><div><small>DAYS</small><b>${monthDates(ym).length}</b></div><div><small>ITEMS</small><b>${r2(mtd.q)}</b></div></div></div>
+  <div class="card"><h2>All time</h2>
+    <div class="boxes"><div><small>TOTAL INCENTIVE</small><b>${m(g.i)}</b></div><div><small>RECEIVED</small><b>${m(db.received)}</b></div><div><small>PENDING</small><b class="${over ? 'ok' : pend > 0 ? 'pend' : 'ok'}">${m(pend)}</b>${over ? ' <span class="badge ok">OVERPAID</span>' : ''}</div></div></div>
+  <div class="card"><h2>Top products</h2>${top.length ? top.map(([n, v]) => `<div class="item"><div><b>${esc(n)}</b><small>${r2(v.q)} qty · AED ${m(v.t)}</small></div><span class="badge ok">${m(v.i)}</span></div>`).join('') : '<div class="empty">No sales yet.</div>'}</div>
+  <div class="card"><h2>Recent days</h2>${recent.length ? recent.map(d => { const s = dsum(d); return `<div class="item"><div><b>${fd(d)}</b> · ${esc(storeOf(d))}<small>${rowsOf(d).length} items · AED ${m(s.t)} · inc ${m(s.i)}</small></div><button data-act="waDay" data-id="${d}" aria-label="Share ${fd(d)}">💬</button></div>`; }).join('') : '<div class="empty">No dates yet.</div>'}</div>`;
+};
+
+/* --- Table parts --- */
+const rowHtml = r => {
+  const t = r.qty * r.price; const p = pctOf(r);
+  return `<tr><td><input data-f="item" data-id="${r.id}" value="${esc(r.item)}" aria-label="Item"></td>
+  <td><div class="q"><button data-act="dec" data-id="${r.id}" aria-label="Decrease quantity">−</button><input data-f="qty" data-id="${r.id}" type="number" step="any" min="0" inputmode="decimal" value="${r.qty}" aria-label="Quantity"><button data-act="inc" data-id="${r.id}" aria-label="Increase quantity">+</button></div></td>
+  <td><input data-f="price" data-id="${r.id}" type="number" step="any" min="0" inputmode="decimal" value="${r.price}" aria-label="Unit price" style="width:80px"></td>
+  <td class="num">${m(t)}</td><td class="num">${m(t * p / 100)}</td><td class="num">${m(t)}</td>
+  <td><input data-f="place" data-id="${r.id}" value="${esc(r.place)}" aria-label="Sold place"></td><td><button class="sm" data-act="del" data-id="${r.id}" aria-label="Delete row">✕</button></td></tr>`;
+};
+const group = d => {
+  const s = dsum(d); const inc = incFor(d); const storeInc = db.storeInc && db.storeInc[storeOf(d)] != null;
+  return `<tbody><tr class="gh"><td colspan="8"><div class="gb"><label>STORE: <input data-f="store" data-d="${d}" value="${esc(storeOf(d))}" aria-label="Store worked on ${fd(d)}"></label><b>DATE: ${fd(d)}</b>
+  <button class="inc-badge ${storeInc ? 'over' : ''}" data-act="editStoreInc" data-id="${d}" aria-label="Edit incentive % for ${esc(storeOf(d))}">INC ${inc}%${storeInc ? ' ★' : ''}</button>
+  <button class="sm" data-act="waDay" data-id="${d}">💬 WA</button><button class="sm" data-act="addItem" data-id="${d}">+ Item</button></div></td></tr>
+  ${rowsOf(d).map(rowHtml).join('')}<tr class="st"><td>TOTAL</td><td>${r2(s.q)}</td><td></td><td class="num">${m(s.t)}</td><td class="num">${m(s.i)}</td><td class="num">${m(s.t)}</td><td colspan="2"></td></tr></tbody>`;
+};
+const tableWrap = (ds, grand) => {
+  const g = allSum();
+  return `<div class="tw"><table><thead><tr><th scope="col">ITEM</th><th scope="col">QTY</th><th scope="col">UNIT PRICE</th><th scope="col">TOTAL</th><th scope="col">INCENTIVE</th><th scope="col">DAY SALES</th><th scope="col">SOLD PLACE</th><th scope="col"><span aria-label="Delete">✕</span></th></tr></thead>
+  ${ds.map(group).join('')}${grand ? `<tfoot><tr class="gt"><td>GRAND TOTAL (ALL DATES)</td><td>${r2(g.q)}</td><td></td><td class="num">${m(g.t)}</td><td class="num">${m(g.i)}</td><td class="num">${m(g.t)}</td><td colspan="2"></td></tr></tfoot>` : ''}</table></div>`;
+};
+
+/* --- Suggestions + grid --- */
+function topSuggestions() {
+  return db.cat.filter(c => !c.deleted && (c.clicks || 0) > 0)
+    .sort((a, b) => (b.clicks - a.clicks) || ((b.lastUsed || 0) - (a.lastUsed || 0))).slice(0, 10);
+}
+function suggestionsHtml() {
+  const top = topSuggestions();
+  const body = !db.suggOpen ? '' : (top.length
+    ? `<div class="sugg-rail">${top.map(c => {
+        const sc = shortCodeOf(c), br = brandShort(c.b);
+        return `<button type="button" class="sugg-card" data-act="tap" data-id="${c.id}" aria-label="${esc(br)} ${esc(sc)} ${esc(c.n)}, ${c.p} AED, ${c.clicks} clicks">
+          <div class="sugg-top"><span class="sugg-brand">${esc(br)}</span><span class="sugg-cnt">×${c.clicks}</span></div>
+          ${c.img ? `<img class="sugg-img" src="${c.img}" alt="" loading="lazy">` : ''}
+          <span class="sugg-sc">${esc(sc)}</span><span class="sugg-nm">${esc(c.n)}</span></button>`;
+      }).join('')}</div>`
+    : `<div class="sugg-empty">Tap products below — your 10 most-clicked items appear here automatically.</div>`);
+  return `<div class="sugg-head"><span class="sugg-title">★ Top 10 Suggestions ${top.length ? `(${top.length})` : ''}</span>
+    <button type="button" class="sugg-toggle" data-act="toggleSugg" aria-expanded="${db.suggOpen}">${db.suggOpen ? 'Hide ▴' : 'Show ▾'}</button></div>${body}`;
+}
+function gridHtml() {
+  const q = qStr.toLowerCase();
+  const list = db.cat.filter(c => !c.deleted && (fb === 'ALL' || c.b === fb) && (!q || (c.n + ' ' + c.f + ' ' + c.b + ' ' + shortCodeOf(c)).toLowerCase().includes(q)));
+  if (!list.length) return '<div class="empty" style="grid-column:1/-1">No products match.</div>';
+  return list.map(c => {
+    const sc = shortCodeOf(c), br = brandShort(c.b), hasPhoto = Boolean(c.img);
+    const price = curPrice(c, curDate);
+    const promo = price < +c.p;
+    const priceHtml = promo ? `<span class="tile-promo"><s>AED ${m(c.p)}</s>AED ${m(price)}</span>` : `<span class="tile-short">AED ${m(c.p)}</span>`;
+    return `<div class="tile-wrap" data-drop-id="${c.id}">
+      <div class="tile-head-bar"><span class="brand-code">${esc(br)}</span>
+        <div class="tile-badges">${c.clicks > 0 ? `<span class="click-pill" title="Click count">×${c.clicks}</span>` : ''}
+          <button type="button" class="photo-btn" data-act="pickPhoto" data-id="${c.id}" title="${hasPhoto ? 'Edit or replace photo' : 'Add photo'}" aria-label="${hasPhoto ? 'Edit photo for ' : 'Add photo for '}${esc(c.n)}">📷</button></div></div>
+      <button type="button" class="tile-box ${hasPhoto ? 'has-photo' : ''}" data-act="tap" data-id="${c.id}" aria-label="Add ${esc(br)} ${esc(sc)} ${esc(c.n)}, ${c.p} AED">
+        <div class="tile-media">${hasPhoto ? `<img src="${c.img}" alt="${esc(c.n)}" loading="lazy">` : `<div class="drop-hint"><span class="ph-brand">${esc(br)}</span><span class="ph-sc">${esc(sc)}</span><span class="ph-add">＋ Add photo</span></div>`}</div>
+      </button>
+      <button type="button" class="tile-meta" data-act="tap" data-id="${c.id}" aria-label="Add ${esc(br)} ${esc(sc)} ${esc(c.n)}, ${c.p} AED">
+        ${priceHtml}<span class="tile-short">${esc(sc)}</span><span class="tile-full">${esc(c.n)}</span></button></div>`;
+  }).join('');
+}
+
+/* --- Entries --- */
+views.entries = function () {
+  const bs = ['ALL', ...new Set([...Object.keys(BR), ...db.cat.filter(c => !c.deleted).map(c => c.b)])];
+  return `<div class="chips" aria-label="Store location">${db.stores.map((s, i) => `<button class="chip ${s === db.cur ? 'on' : ''}" data-act="store" data-id="${i}">${esc(s)}</button>`).join('')}<button class="chip" data-act="editStores">+ Edit / Add Store</button></div>
+  <div class="row" style="margin:4px 0 6px"><input id="cd" type="date" value="${curDate}" aria-label="Entry date"><input id="q" type="search" placeholder="Search products or code" value="${esc(qStr)}" aria-label="Search products"><button class="pri" data-act="addTile" style="flex:0 0 auto">+ Tile</button></div>
+  <div class="chips">${bs.map(b => `<button class="chip ${b === fb ? 'on' : ''}" data-act="brand" data-id="${b}">${esc(b)}</button>`).join('')}</div>
+  <section id="sugg" class="sugg-box" aria-label="Top 10 Suggestions">${suggestionsHtml()}</section>
+  <div class="grid-tools"><span>Drop photo onto any box or tap 📷</span>
+    <label><input id="autoCutout" type="checkbox" ${db.autoCutout ? 'checked' : ''}> Auto-cutout BG</label></div>
+  <div id="grid" class="grid2">${gridHtml()}</div>
+  <div id="dt">${tableWrap([curDate])}</div>`;
+};
+
+/* --- Ledger --- */
+let ledgerFilter = { q: '', from: '', to: '' };
+views.ledger = function () {
+  let ds = dates().reverse();
+  if (ledgerFilter.q) { const q = ledgerFilter.q.toLowerCase(); ds = ds.filter(d => rowsOf(d).some(r => r.item.toLowerCase().includes(q)) || storeOf(d).toLowerCase().includes(q)); }
+  if (ledgerFilter.from) ds = ds.filter(d => d >= ledgerFilter.from);
+  if (ledgerFilter.to) ds = ds.filter(d => d <= ledgerFilter.to);
+  return `<div class="bar2"><label>GLOBAL INCENTIVE % <input id="ci" type="number" min="1" max="100" step="any" value="${db.inc}"></label>
+  <button data-act="addDate">+ Date</button><button data-act="paste">📥 PASTE</button><button data-act="waAll">💬 WA All</button><button data-act="jpg">📸 JPG</button><button data-act="tsv">📋 TSV</button><button data-act="csv">📊 CSV</button><button data-act="catalog">🗂 Catalog</button><button data-act="promos">🏷️ Promos</button></div>
+  <div class="row" style="margin-bottom:8px"><input id="lq" type="search" placeholder="Filter items / store" value="${esc(ledgerFilter.q)}" aria-label="Filter ledger"><input id="lfrom" type="date" value="${ledgerFilter.from}" aria-label="From date"><input id="lto" type="date" value="${ledgerFilter.to}" aria-label="To date"><button data-act="clearFilter" style="flex:0 0 auto">Clear</button></div>
+  ${ds.length ? tableWrap(ds, true) : '<div class="empty">No dates match. Use ENTRIES to tap products, or + Date / PASTE.</div>'}`;
+};
+
+/* --- History --- */
+views.history = function () {
+  const g = allSum(); const rawPend = g.i - db.received; const pend = Math.max(0, rawPend); const over = rawPend < -0.005;
+  const months = [...new Set(dates().map(monthOf))].sort().reverse();
+  const kb = storageUsedKB(); const photoCount = db.cat.filter(c => c.img && !c.deleted).length;
+  return `<div class="card"><label>REPORT SENT UP TO DATE<input id="sent" type="date" value="${db.sentUpTo}"></label>
+  <label>AMOUNT RECEIVED (AED)<input id="rec" type="number" min="0" step="any" inputmode="decimal" value="${db.received || ''}" placeholder="Have you got amount?"></label>
+  <div class="boxes"><div><small>TOTAL INCENTIVE</small><b>${m(g.i)}</b></div><div><small>RECEIVED</small><b>${m(db.received)}</b></div><div><small>PENDING</small><b class="${over ? 'ok' : pend > 0 ? 'pend' : 'ok'}">${m(pend)}</b>${over ? ' <span class="badge ok">OVERPAID</span>' : ''}</div></div></div>
+  <div class="storage-bar"><span>Local storage: <b>${kb} KB</b> · ${photoCount} product photo${photoCount === 1 ? '' : 's'}</span><button class="sm" data-act="managePhotos">Manage photos</button></div>
+  ${months.map(ym => { const mds = monthDates(ym); const ms = mds.reduce((a, d) => { const s = dsum(d); a.q += s.q; a.t += s.t; a.i += s.i; return a; }, { q: 0, t: 0, i: 0 });
+    return `<div class="card"><h2>${monthLabel(ym)}</h2><div class="boxes"><div><small>SALES</small><b>${m(ms.t)}</b></div><div><small>INCENTIVE</small><b>${m(ms.i)}</b></div><div><small>DAYS</small><b>${mds.length}</b></div></div>
+    ${[...mds].reverse().map(d => { const s = dsum(d), sentOk = db.sentUpTo && d <= db.sentUpTo; return `<div class="item"><div><b>${fd(d)}</b> · ${esc(storeOf(d))}<small>${rowsOf(d).length} items · AED ${m(s.t)}</small><span class="badge ${sentOk ? 'ok' : 'pend'}">${sentOk ? '✓ REPORT SENT' : 'PENDING REPORT'}</span></div><button data-act="waDay" data-id="${d}" aria-label="Share ${fd(d)} on WhatsApp">💬</button></div>`; }).join('')}</div>`;
+  }).join('') || '<div class="empty">No saved dates yet.</div>'}
+  <div class="row wrap"><button data-act="backup">Backup (JSON)</button><button data-act="restore">Restore (JSON)</button><button data-act="install">Install app</button><button data-act="reset" style="color:var(--bad)">Reset all</button></div>`;
+};
+
+function render() {
+  $('#main').innerHTML = views[view]();
+  $('#title').textContent = titles[view];
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.id === view ? 'page' : 'false'));
+  updUR();
+}
+function updateEntriesPanels(rebuildGrid) {
+  if (view !== 'entries') return;
+  const sg = $('#sugg'); if (sg) sg.innerHTML = suggestionsHtml();
+  const dt = $('#dt'); if (dt) dt.innerHTML = tableWrap([curDate]);
+  if (rebuildGrid) { const gr = $('#grid'); if (gr) gr.innerHTML = gridHtml(); }
+}
+const refresh = (rebuildGrid) => {
+  save();
+  if (view === 'entries') updateEntriesPanels(Boolean(rebuildGrid)); else render();
+};
+
+/* ---------- Photo editor ---------- */
+function openPhotoEditor(id, preloadedImg) {
+  const c = db.cat.find(x => x.id === id); if (!c) return;
+  const d = $('#dlg'); let srcImg = preloadedImg || null, removeBg = db.autoCutout, tol = db.cutoutTol, currentDataUrl = c.img || '';
+  const renderModal = () => {
+    d.innerHTML = `<form method="dialog"><h2>Photo · ${esc(shortCodeOf(c))}</h2>
+      <div class="checker-stage" id="peStage">${currentDataUrl ? `<img id="pePreview" src="${currentDataUrl}" alt="${esc(c.n)}">` : `<span style="color:var(--mute);font-size:.84rem">No photo yet — choose or drop one below</span>`}</div>
+      <div class="row" style="margin-bottom:8px"><button type="button" id="pePick">📷 Choose / Camera</button>${currentDataUrl ? `<button type="button" id="peRemove" style="color:var(--bad)">Remove</button>` : ''}</div>
+      <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600;cursor:pointer"><input type="checkbox" id="peToggle" ${removeBg ? 'checked' : ''} style="width:16px;height:16px;margin:0"> Transparent background cutout</label>
+      <div class="tol-row"><span style="font-size:.78rem;color:var(--mute)">Tolerance</span><input type="range" id="peTol" min="5" max="115" value="${tol}" ${!removeBg ? 'disabled' : ''} aria-label="Background removal tolerance"><b id="peTolVal" style="font-size:.8rem;min-width:28px;text-align:right">${tol}</b></div>
+      <p class="note-sm">Works best on plain or light backgrounds. Native transparent PNGs are preserved automatically.</p>
+      <div class="row"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="pri">Save Photo</button></div></form>`;
+    setDlgTitle();
+    const updatePreview = () => { if (!srcImg) return; currentDataUrl = encodeWithCap(srcImg, removeBg, tol); const st = $('#peStage'); if (st) st.innerHTML = `<img id="pePreview" src="${currentDataUrl}" alt="${esc(c.n)}">`; };
+    $('#pePick').onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment'); inp.onchange = () => { if (inp.files && inp.files[0]) loadFileToImage(inp.files[0], img => { srcImg = img; updatePreview(); }); }; inp.click(); };
+    const remBtn = $('#peRemove'); if (remBtn) remBtn.onclick = () => { srcImg = null; currentDataUrl = ''; renderModal(); };
+    $('#peToggle').onchange = e => { removeBg = e.target.checked; $('#peTol').disabled = !removeBg; if (srcImg) updatePreview(); };
+    $('#peTol').oninput = e => { tol = +e.target.value; $('#peTolVal').textContent = tol; if (srcImg) updatePreview(); };
+    d.querySelector('form').onsubmit = e => {
+      if (!e.submitter || e.submitter.value !== 'ok') return;
+      const prev = c.img; c.img = currentDataUrl; db.autoCutout = removeBg; db.cutoutTol = tol;
+      if (!save()) { c.img = prev; return; }
+      updateEntriesPanels(true); if (view !== 'entries') render(); toast(currentDataUrl ? 'Photo updated' : 'Photo removed');
+    };
+  };
+  if (!srcImg && c.img) { const img = new Image(); img.onload = () => { srcImg = img; }; img.src = c.img; }
+  renderModal(); d.showModal();
+}
+
+/* ---------- Reconfirm banner ---------- */
+const hideB = () => { $('#rb').classList.remove('on'); clearTimeout(bt); };
+function showB() {
+  const r = last && db.rows.find(x => x.id === last.id); if (!r || r.deleted) return hideB();
+  const day = dsum(r.date);
+  $('#rb').innerHTML = `<div><b>${esc(r.item)}</b><br>Qty ${r.qty} × ${m(r.price)} = <b>AED ${m(r.qty * r.price)}</b> · ${esc(r.place)} · Day total <b>${m(day.t)}</b></div>
+  <div class="row"><button data-act="bannerUndo">↩️ Undo</button><button data-act="m1">−1 Qty</button><button data-act="p1">+1 Qty</button><button data-act="edit">✏️ Edit</button><button class="pri" data-act="ok">✓ OK</button></div>`;
+  $('#rb').classList.add('on'); clearTimeout(bt); bt = setTimeout(hideB, 6000);
+}
+const lastRow = () => last && db.rows.find(x => x.id === last.id);
+
+/* ---------- Import / export ---------- */
+const qCsv = c => { c = String(c ?? ''); if (/^[=+\-@]/.test(c)) c = "'" + c; return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; };
+function exportText(sep) {
+  const L = [];
+  dates().forEach(d => {
+    const s = dsum(d), inc = incFor(d);
+    L.push(['STORE', storeOf(d), 'DATE', fd(d), 'INC%', inc], ['ITEM', 'QTY', 'UNIT PRICE (AED)', 'TOTAL (AED)', 'INCENTIVE (AED)', 'DAY SALES', 'SOLD PLACE']);
+    rowsOf(d).forEach(r => { const t = r.qty * r.price; L.push([r.item, r.qty, m(r.price), m(t), m(t * pctOf(r) / 100), m(t), r.place]); });
+    L.push(['TOTAL', r2(s.q), '', m(s.t), m(s.i), m(s.t)], []);
+  });
+  return L.map(a => a.map(c => sep === '\t' ? String(c ?? '') : qCsv(c)).join(sep)).join('\n');
+}
+function waText(ds) {
+  let T = 0, I = 0;
+  const out = ds.map(d => { const s = dsum(d); T += s.t; I += s.i;
+    return [`${ddmmyy(d)} - ${storeOf(d)}`, ...rowsOf(d).map(r => `${r.item}*${r.qty} - ${m(r.qty * r.price)}`), `Total - ${m(s.t)}`, `Incentive - ${m(s.i)}`].join('\n'); });
+  if (ds.length > 1) out.push(`Grand total - ${m(T)}\nIncentive - ${m(I)}`);
+  return out.join('\n\n');
+}
+const sendWA = ds => ds.length ? window.open('https://wa.me/?text=' + encodeURIComponent(waText(ds)), '_blank') : toast('Nothing to share');
+const dl = (n, b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+const pd = s => { s = String(s || '').trim(); let x = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/); if (x) return `${x[3]}-${p2(x[2])}-${p2(x[1])}`; x = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return x ? x[0] : null; };
+const num = s => parseFloat(String(s ?? '').replace(/[, ]/g, '').replace(/[^\d.\-]/g, '')) || 0;
+const cells = l => {
+  if (l.includes('\t')) return l.split('\t').map(x => x.trim());
+  const o = []; let c = '', qt = false;
+  for (let i = 0; i < l.length; i++) {
+    const ch = l[i];
+    if (ch === '"' && qt && l[i + 1] === '"') { c += '"'; i++; }
+    else if (ch === '"') qt = !qt;
+    else if (ch === ',' && !qt) { o.push(c.trim()); c = ''; }
+    else c += ch;
+  }
+  o.push(c.trim()); return o;
+};
+function importText(t) {
+  let bd = null, inc = null, n = 0;
+  t.split(/\r?\n/).forEach(l => {
+    if (!l.trim()) return;
+    const c = cells(l), h = (c[0] || '').toUpperCase();
+    if (h === 'STORE') { bd = pd(c[3]); if (bd && c[1]) db.dayStore[bd] = c[1]; if (bd && c[4] === 'INC%' && c[5] !== '' && isFinite(+c[5])) inc = +c[5]; return; }
+    if (h === 'ITEM') { const m2 = String(c[4] || '').match(/(\d+(?:\.\d+)?)\s*%/); if (m2 && isFinite(+m2[1])) inc = +m2[1]; return; }
+    if (h === 'TOTAL') return;
+    if (h === 'DATE' && (c[1] || '').toUpperCase() === 'TIME') return;
+    let r = null; const d0 = pd(c[0]);
+    if (d0 && c.length >= 5) r = { date: d0, item: c[2], qty: num(c[3]), price: num(c[4]) };
+    else if (bd && c.length >= 3) r = { date: bd, item: c[0], qty: num(c[1]), price: num(c[2]), place: c[6] };
+    if (r && r.item && r.qty > 0) {
+      r.id = uid(); r.qty = r2(r.qty); r.price = r2(r.price);
+      r.place = r.place || db.dayStore[r.date] || db.cur;
+      r.deleted = false; r.pct = null;
+      db.rows.push(r); n++;
+      if (inc != null && bd && r.date === bd && db.dayStore[bd]) db.storeInc[db.dayStore[bd]] = inc;
+    }
+  });
+  return n;
+}
+function drawJpg() {
+  const ds = dates(); if (!ds.length) return toast('Nothing to export');
+  const C = [['ITEM', 330], ['QTY', 50], ['UNIT', 80], ['TOTAL', 90], ['INC', 80], ['DAY SALES', 100], ['SOLD PLACE', 270]];
+  const W = C.reduce((s, [, w]) => s + w, 0), LH = 26, L = [], MAX_ROWS = 600;
+  L.push({ k: 't', c: [`INCENTIVE LEDGER · ${fd(today())}`] });
+  L.push({ k: 'h', c: C.map(x => x[0]) });
+  ds.forEach(d => {
+    const s = dsum(d), inc = incFor(d);
+    L.push({ k: 's', c: [`STORE: ${storeOf(d)}     DATE: ${fd(d)}     INC: ${inc}%`] });
+    rowsOf(d).forEach(r => { const t = r.qty * r.price; L.push({ k: 'r', c: [r.item, r.qty, m(r.price), m(t), m(t * pctOf(r) / 100), m(t), r.place] }); });
+    L.push({ k: 'u', c: ['TOTAL', r2(s.q), '', m(s.t), m(s.i), m(s.t)] });
+  });
+  const g = allSum(); L.push({ k: 'g', c: ['GRAND TOTAL (ALL DATES)', r2(g.q), '', m(g.t), m(g.i), m(g.t)] });
+  if (L.length > MAX_ROWS) { toast(`Ledger has ${L.length} rows — exporting first ${MAX_ROWS}`); L.length = MAX_ROWS; }
+  const cv = document.createElement('canvas'), S = 2, H = L.length * LH + 20; cv.width = W * S; cv.height = H * S;
+  const x = cv.getContext('2d'); x.scale(S, S); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.textBaseline = 'middle';
+  const fit = (t, w) => { t = String(t); while (x.measureText(t).width > w && t.length > 1) t = t.slice(0, -1); return t; };
+  L.forEach((ln, i) => {
+    const y = 10 + i * LH, bg = { t: '#0f766e', h: '#0f766e', s: '#d6eeeb', u: '#eef1f3', g: '#0f766e' }[ln.k];
+    if (bg) { x.fillStyle = bg; x.fillRect(0, y, W, LH); }
+    x.fillStyle = (ln.k === 'h' || ln.k === 'g' || ln.k === 't') ? '#fff' : '#16202a';
+    x.font = (ln.k === 'r' ? '' : 'bold ') + (ln.k === 't' ? '15px' : '13px') + ' system-ui,sans-serif';
+    let cx = 10; ln.c.forEach((t, j) => { x.fillText(fit(t, (ln.k === 's' || ln.k === 't' ? W - 20 : C[j][1]) - 8), cx, y + LH / 2); cx += C[j][1]; });
+    if (ln.k === 'r') { x.fillStyle = '#dde3e8'; x.fillRect(0, y + LH - 1, W, 1); }
+  });
+  cv.toBlob(b => dl(`ledger-${today()}.jpg`, b), 'image/jpeg', 0.92);
+}
+
+/* ---------- Actions ---------- */
+let deferred = null;
+const acts = {
+  nav: id => { view = id; hideB(); render(); $('#main').scrollTop = 0; },
+  store: i => { db.cur = db.stores[+i]; save(); render(); },
+  brand: b => { fb = b; render(); },
+  toggleSugg: () => { db.suggOpen = !db.suggOpen; save(); const s = $('#sugg'); if (s) s.innerHTML = suggestionsHtml(); },
+  tap: (id, el) => {
+    const n = Date.now();
+    if (n - (lastTapById[id] || 0) < 450) return;
+    lastTapById[id] = n;
+    const c = db.cat.find(x => x.id === id); if (!c) return;
+    snap();
+    if (!db.dayStore[curDate]) { db.dayStore[curDate] = db.cur; }
+    const price = curPrice(c, curDate);
+    let r = db.rows.find(x => x.date === curDate && x.item === c.f && x.price === price && x.place === db.cur && !x.deleted), prev = null;
+    if (r) { prev = r.qty; r.qty = r2(r.qty + 1); }
+    else { r = { id: uid(), date: curDate, item: c.f, qty: 1, price, place: db.cur, pct: null, orig: price < +c.p ? +c.p : 0, promo: price < +c.p ? promoLabel(c) : '', productId: c.id, deleted: false }; db.rows.push(r); }
+    c.clicks = (c.clicks || 0) + 1; c.lastUsed = Date.now();
+    last = { id: r.id, prev, cid: c.id };
+    refresh(true); el.classList.add('hit');
+    setTimeout(() => { el.classList.remove('hit'); const sg = $('#sugg'); if (sg) sg.innerHTML = suggestionsHtml(); showB(); }, 150);
+  },
+  bannerUndo: () => { const r = lastRow(); if (r) { const c = db.cat.find(x => x.id === last.cid); if (c && c.clicks > 0) c.clicks--; if (last.prev === null) { r.deleted = true; r.qty = 0; } else r.qty = last.prev; } hideB(); refresh(true); const sg = $('#sugg'); if (sg) sg.innerHTML = suggestionsHtml(); },
+  m1: () => { const r = lastRow(); if (!r) return; if (r.qty <= 1) { r.deleted = true; r.qty = 0; hideB(); } else { r.qty = r2(r.qty - 1); showB(); } refresh(); },
+  p1: () => { const r = lastRow(); if (r) { r.qty = r2(r.qty + 1); showB(); refresh(); } },
+  ok: hideB,
+  pickPhoto: id => openPhotoEditor(id),
+  photoFromMgr: id => openPhotoEditor(id),
+  managePhotos: () => {
+    const L = db.cat.filter(c => c.img && !c.deleted), kb = L.reduce((a, c) => a + c.img.length, 0) / 1024, tot = JSON.stringify(db).length / 1024, d = $('#dlg');
+    d.innerHTML = `<h2>Manage photos</h2><p style="color:var(--mute);font-size:.8rem;margin:0 0 8px">${L.length} photos · about ${Math.round(kb)} KB of ${Math.round(tot)} KB stored (browser limit is roughly 5,000 KB). Back up regularly.</p>
+    ${L.length ? L.map(c => `<div class="item"><div class="row" style="justify-content:flex-start"><span class="ph" style="flex:0 0 44px;width:44px"><img src="${c.img}" alt=""></span><span style="flex:1"><b>${esc(shortCodeOf(c))}</b><small>${esc(c.f)}</small></span></div><button class="sm" data-act="photoFromMgr" data-id="${c.id}" style="flex:0 0 auto">Replace / Remove</button></div>`).join('') : '<div class="empty">No photos yet. Use the 📷 button on a tile.</div>'}
+    <form method="dialog"><button class="pri" style="width:100%;margin-top:8px">Close</button></form>`;
+    setDlgTitle(); d.showModal();
+  },
+  catalog: () => {
+    const rows = db.cat.filter(c => !c.deleted).map(c => `<div class="item"><div><b>${esc(shortCodeOf(c))}</b> · ${esc(c.b)}<small>${esc(c.f)} · AED ${m(c.p)}${c.promoPrice > 0 ? ` · promo ${m(c.promoPrice)}` : ''}</small></div><div class="row" style="flex:0 0 auto"><button class="sm" data-act="editProduct" data-id="${c.id}">Edit</button><button class="sm" data-act="delProduct" data-id="${c.id}" style="color:var(--bad)">✕</button></div></div>`).join('');
+    const d = $('#dlg');
+    d.innerHTML = `<h2>Catalog</h2><div style="max-height:55vh;overflow:auto">${rows || '<div class="empty">No products.</div>'}</div>
+    <form method="dialog"><button class="pri" style="width:100%;margin-top:8px">Close</button></form>`;
+    setDlgTitle(); d.showModal();
+  },
+  editProduct: id => {
+    const c = db.cat.find(x => x.id === id); if (!c) return;
+    form('Edit product', [
+      { k: 'b', l: 'Brand code', v: c.b }, { k: 'n', l: 'Short name', v: c.n },
+      { k: 'f', l: 'Full name', v: c.f }, { k: 'p', l: 'Price (AED)', t: 'number', v: c.p },
+      { k: 'sc', l: 'Short code', v: c.sc }, { k: 'promoPrice', l: 'Promo price (0 = off)', t: 'number', v: c.promoPrice || 0 },
+      { k: 'promoFrom', l: 'Promo from', t: 'date', v: c.promoFrom || '' }, { k: 'promoUntil', l: 'Promo until', t: 'date', v: c.promoUntil || '' }
+    ], v => {
+      snap();
+      Object.assign(c, { b: (v.b || 'CUS').trim().toUpperCase(), n: v.n.trim(), f: v.f.trim() || c.f, p: Math.max(0, +v.p || 0),
+        sc: (v.sc || '').trim().toUpperCase() || c.sc, promoPrice: Math.max(0, +v.promoPrice || 0),
+        promoFrom: validIso(v.promoFrom) ? v.promoFrom : '', promoUntil: validIso(v.promoUntil) ? v.promoUntil : '',
+        promoOn: +v.promoPrice > 0, updatedAt: Date.now() });
+      save();
+    });
+  },
+  delProduct: id => {
+    const c = db.cat.find(x => x.id === id); if (!c) return;
+    confirmModal('Delete product', `Remove "${c.n}" from the catalog? Past sales stay intact.`, 'Delete', () => {
+      snap(); c.deleted = true; c.updatedAt = Date.now(); save(); render();
+    });
+  },
+  promos: () => {
+    const list = db.cat.filter(c => !c.deleted).sort((a, b) => (a.b + a.n).localeCompare(b.b + b.n));
+    const body = list.map(c => `<tr data-id="${c.id}"><td>${esc(c.b)} · ${esc(c.n)}</td>
+      <td><input data-f="pp" data-id="${c.id}" type="number" step="0.01" min="0" value="${c.promoPrice ? m(c.promoPrice) : ''}" style="width:86px;text-align:right"></td>
+      <td><input data-f="pon" data-id="${c.id}" type="checkbox" ${c.promoOn ? 'checked' : ''} style="width:20px;height:20px"></td>
+      <td><input data-f="pfrom" data-id="${c.id}" type="date" value="${c.promoFrom || ''}"></td>
+      <td><input data-f="puntil" data-id="${c.id}" type="date" value="${c.promoUntil || ''}"></td></tr>`).join('');
+    const d = $('#dlg');
+    d.innerHTML = `<form method="dialog"><h2>Promo pricing</h2><p class="note-sm">Set a promo price and tick the checkbox to enable. The tile shows the struck-through original and the promo price while active.</p>
+      <div class="tw" style="max-height:55vh;overflow:auto"><table style="min-width:620px"><thead><tr><th>Product</th><th>Promo (AED)</th><th>On</th><th>From</th><th>Until</th></tr></thead><tbody>${body}</tbody></table></div>
+      <div class="row"><button value="cancel" formnovalidate>Close</button></div></form>`;
+    setDlgTitle(); d.showModal();
+  },
+  editStoreInc: d => {
+    const store = storeOf(d), cur = incFor(d), hasOverride = db.storeInc && db.storeInc[store] != null;
+    const dlg = $('#dlg');
+    dlg.innerHTML = `<form method="dialog"><h2>Incentive % · ${esc(store)}</h2>
+      <p style="color:var(--mute);font-size:.82rem;margin:0 0 10px">Applies to every date worked at <b>${esc(store)}</b>. Other stores keep their own rate or the global ${db.inc}%.</p>
+      <label>Override for ${esc(store)} (%)<input name="p" type="number" min="0" max="100" step="any" inputmode="decimal" value="${hasOverride ? cur : ''}" placeholder="Global default: ${db.inc}"></label>
+      <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600"><input name="clear" type="checkbox" style="width:16px;height:16px;margin:0" ${hasOverride ? '' : 'disabled'}> Clear override (use global ${db.inc}%)</label>
+      <div class="row"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="pri">Save</button></div></form>`;
+    setDlgTitle();
+    dlg.querySelector('form').onsubmit = e => {
+      if (!e.submitter || e.submitter.value !== 'ok') return;
+      const fdv = new FormData(e.target); const clear = fdv.get('clear') === 'on'; const raw = String(fdv.get('p') || '').trim();
+      snap();
+      if (clear || raw === '') delete db.storeInc[store]; else db.storeInc[store] = Math.min(100, Math.max(0, +raw || 0));
+      save(); render(); toast(clear ? `Override cleared · ${store} uses ${db.inc}%` : `${store} set to ${db.storeInc[store]}%`);
+    };
+    dlg.showModal();
+  },
+  edit: () => { const r = lastRow(); if (!r) return; hideB(); form('Edit entry', [{ k: 'item', l: 'Item name', v: r.item }, { k: 'qty', l: 'Quantity', t: 'number', v: r.qty }, { k: 'price', l: 'Unit price (AED)', t: 'number', v: r.price }, { k: 'place', l: 'Store / Sold place', v: r.place }, { k: 'pct', l: 'Incentive % (blank = store default)', t: 'number', v: r.pct ?? '' }],
+    v => { snap(); Object.assign(r, { item: v.item.trim(), qty: Math.max(0, +v.qty || 0), price: Math.max(0, +v.price || 0), place: v.place.trim() || r.place, pct: v.pct === '' ? null : Math.min(100, Math.max(0, +v.pct || 0)) }); if (r.qty <= 0) { r.deleted = true; r.qty = 0; } save(); }); },
+  editStores: () => {
+    const f = db.stores.map((s, i) => ({ k: 's' + i, l: `Store ${i + 1} (clear to remove)`, v: s }));
+    db.stores.forEach((s, i) => f.push({ k: 'p' + i, l: `Incentive % for ${s || `store ${i + 1}`} (blank = global ${db.inc}%)`, t: 'number', v: db.storeInc[s] ?? '' }));
+    f.push({ k: 'new', l: 'Add new store / pharmacy name' }); f.push({ k: 'newP', l: 'Incentive % for the new store (optional)', t: 'number' });
+    form('Edit / Add stores', f, v => {
+      snap(); const ns = [];
+      db.stores.forEach((old, i) => {
+        const nv = (v['s' + i] || '').trim(); if (!nv) return; ns.push(nv);
+        if (nv !== old) {
+          db.rows.forEach(r => { if (r.place === old) r.place = nv; });
+          for (const k in db.dayStore) if (db.dayStore[k] === old) db.dayStore[k] = nv;
+          if (db.cur === old) db.cur = nv;
+          if (db.storeInc[old] != null) { db.storeInc[nv] = db.storeInc[old]; delete db.storeInc[old]; }
+        }
+        const raw = String(v['p' + i] || '').trim();
+        if (raw === '') delete db.storeInc[nv]; else db.storeInc[nv] = Math.min(100, Math.max(0, +raw || 0));
+      });
+      const nw = (v.new || '').trim();
+      if (nw && !ns.includes(nw)) { ns.push(nw); db.cur = nw; const np = String(v.newP || '').trim(); if (np !== '') db.storeInc[nw] = Math.min(100, Math.max(0, +np || 0)); }
+      if (ns.length) db.stores = ns; if (!db.stores.includes(db.cur)) db.cur = db.stores[0];
+      save();
+    });
+  },
+  addTile: () => form('Add product tile', [{ k: 'b', l: 'Brand code (e.g. W-H)', v: fb === 'ALL' ? '' : fb, req: false }, { k: 'n', l: 'Short name', req: true }, { k: 'f', l: 'Full name (optional)' }, { k: 'p', l: 'Price (AED)', t: 'number' }],
+    v => { const b = (v.b.trim() || 'CUS').toUpperCase(), n = v.n.trim(); if (!n) return; snap(); db.cat.push(migrateCatItem({ id: uid(), b, n, f: v.f.trim() || ((BR[b] ? BR[b] + ' ' : '') + n), p: +v.p || 0 })); save(); }),
+  dec: id => { const r = db.rows.find(x => x.id === id); if (r) { snap(); r.qty = r2(Math.max(0, r.qty - 1)); if (r.qty <= 0) { r.deleted = true; r.qty = 0; } save(); refresh(); } },
+  inc: id => { const r = db.rows.find(x => x.id === id); if (r) { snap(); r.qty = r2(r.qty + 1); save(); refresh(); } },
+  del: id => { const r = db.rows.find(x => x.id === id); if (r) { snap(); r.deleted = true; r.qty = 0; save(); refresh(); toast('Entry removed'); } },
+  addItem: d => { snap(); db.rows.push({ id: uid(), date: d, item: '', qty: 1, price: 0, place: storeOf(d), pct: null, deleted: false }); save(); refresh(); },
+  addDate: () => form('Add date', [{ k: 'd', l: 'Date', t: 'date', v: today(), req: true }], v => { if (v.d && !dates().includes(v.d)) { snap(); db.extra.push(v.d); save(); } }),
+  paste: () => form('Paste TSV / CSV', [{ k: 't', l: 'Paste exported blocks or DATE | TIME | DESCRIPTION | QTY | PRICE rows', t: 'area', ph: 'STORE\tDubai Mall\tDATE\t25-11-2026' }], v => { snap(); const n = importText(v.t || ''); if (!save()) return; toast(n + ' rows imported'); render(); }),
+  waDay: d => sendWA([d]), waAll: () => sendWA(dates()),
+  jpg: drawJpg,
+  tsv: async () => { const t = exportText('\t'); try { await navigator.clipboard.writeText(t); toast('TSV copied'); } catch (e) { dl('ledger.tsv', new Blob([t], { type: 'text/tab-separated-values' })); } },
+  csv: () => dl(`ledger-${today()}.csv`, new Blob(['\ufeff' + exportText(',')], { type: 'text/csv' })),
+  backup: () => dl(`incentive-ledger-backup-${today()}.json`, new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' })),
+  restore: () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/json';
+    i.onchange = async () => {
+      try {
+        const d = JSON.parse(await i.files[0].text());
+        if (!d || !Array.isArray(d.rows) || !Array.isArray(d.cat)) throw 0;
+        const bad = d.rows.find(r => !r.id || !validIso(r.date) || !r.item || !(r.qty >= 0) || !(r.price >= 0)); if (bad) throw 0;
+        if (!confirm(`Replace current data with backup?\n${d.rows.length} rows, ${d.cat.length} products`)) return;
+        dl(`incentive-ledger-pre-restore-${today()}.json`, new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+        snap();
+        db = Object.assign(seed(), d); db.v = DB_VERSION; db.cat.forEach(migrateCatItem); dedupeIds(db.cat); dedupeIds(db.rows);
+        save(); render(); toast('Backup restored', { label: 'Undo', fn: undo });
+      } catch (e) { toast('Not a valid backup file'); }
+    }; i.click(); },
+  reset: () => {
+    if (!confirm('Download a backup, then erase ALL data on this device?')) return;
+    dl(`incentive-ledger-pre-reset-${today()}.json`, new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+    snap(); db = seed(); save(); render(); toast('Reset — backup downloaded', { label: 'Undo', fn: undo });
+  },
+  clearFilter: () => { ledgerFilter = { q: '', from: '', to: '' }; render(); },
+  install: async () => { if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; $('#banner').style.display = 'none'; } else if (isIOS()) $('#ios').showModal(); else toast('Use browser menu → Install app'); },
+  dismiss: () => { $('#banner').style.display = 'none'; }
+};
+
+
+/* ---------- Reports, product analytics and private sync controls ---------- */
+titles.reports = 'Reports'; titles.products = 'Product analytics'; titles.settings = 'Settings & sync';
+views.reports = function () {
+  const ds = dates(); const total = allSum();
+  const ym = monthOf(today()); const month = monthDates(ym).reduce((a,d)=>{const x=dsum(d);a.q+=x.q;a.t+=x.t;a.i+=x.i;return a;},{q:0,t:0,i:0});
+  const byStore = {}; ds.forEach(d=>{const k=storeOf(d);const x=dsum(d);byStore[k]=byStore[k]||{t:0,i:0,q:0};byStore[k].t+=x.t;byStore[k].i+=x.i;byStore[k].q+=x.q;});
+  return `<div class="card"><h2>Performance summary</h2><div class="boxes4"><div><small>ALL-TIME SALES</small><b>${m(total.t)}</b></div><div><small>ALL-TIME INCENTIVE</small><b>${m(total.i)}</b></div><div><small>THIS MONTH SALES</small><b>${m(month.t)}</b></div><div><small>THIS MONTH INCENTIVE</small><b>${m(month.i)}</b></div></div></div>
+  <div class="card"><h2>Store breakdown</h2>${Object.keys(byStore).length?Object.entries(byStore).sort((a,b)=>b[1].t-a[1].t).map(([n,x])=>`<div class="item"><div><b>${esc(n)}</b><small>${r2(x.q)} units · incentive AED ${m(x.i)}</small></div><b>AED ${m(x.t)}</b></div>`).join(''):'<div class="empty">No transactions yet.</div>'}</div>
+  <div class="card"><h2>Daily report</h2><div class="row"><input id="reportDate" type="date" value="${today()}"><button class="pri" data-act="reportDay">View / share</button></div><p class="muted">Export the complete ledger as CSV or copy a WhatsApp-ready daily summary.</p><div class="row"><button data-act="csv">Export CSV</button><button data-act="waAll">WhatsApp all days</button></div></div>`;
+};
+views.products = function () {
+  const map={}; db.rows.filter(r=>!r.deleted).forEach(r=>{const k=r.item;map[k]=map[k]||{qty:0,sales:0,inc:0,days:new Set()};const s=r.qty*r.price;map[k].qty+=r.qty;map[k].sales+=s;map[k].inc+=s*pctOf(r)/100;map[k].days.add(r.date);});
+  const arr=Object.entries(map).sort((a,b)=>b[1].sales-a[1].sales);
+  return `<div class="card"><h2>Product performance</h2><p class="muted">Ranked by recorded sales value. Historical row prices and incentive percentages are used.</p><div class="row"><input id="paSearch" type="search" placeholder="Filter products" aria-label="Filter products"></div>${arr.length?arr.map(([n,x])=>`<div class="item pa-item"><div><b>${esc(n)}</b><small>${r2(x.qty)} units · ${x.days.size} active days · incentive AED ${m(x.inc)}</small></div><b>AED ${m(x.sales)}</b></div>`).join(''):'<div class="empty">No product sales recorded.</div>'}</div>
+  <div class="card"><h2>Catalogue</h2><div class="boxes"><div><small>ACTIVE PRODUCTS</small><b>${db.cat.filter(c=>!c.deleted).length}</b></div><div><small>BRANDS</small><b>${new Set(db.cat.filter(c=>!c.deleted).map(c=>c.b)).size}</b></div><div><small>PRODUCTS SOLD</small><b>${arr.length}</b></div></div><button class="pri" data-act="catalog">Open catalogue manager</button></div>`;
+};
+views.settings = function () {
+ return `<div class="card"><h2>Backup & restore</h2><p class="muted">Create a full JSON backup of products, prices, incentive settings and transaction history before changing devices.</p><div class="row"><button class="pri" data-act="backup">Download backup</button><button data-act="restore">Restore backup</button></div><div class="row" style="margin-top:8px"><button data-act="csv">Export transactions CSV</button><button data-act="reset" style="color:var(--bad)">Reset device data</button></div></div>
+ <div class="card"><h2>Private cloud sync</h2><div class="item"><div><b>Connection</b><small id="cloudState">Checking configuration…</small></div><span class="badge" id="cloudBadge">LOCAL</span></div><p class="muted">Single-user account. Cloud data is scoped to the authenticated account. Local entries remain available offline.</p><label>Email<input id="cloudEmail" type="email" autocomplete="username" placeholder="Account email"></label><label>Password<input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Password"></label><div class="row"><button class="pri" data-act="cloudSignIn">Sign in</button><button data-act="cloudCreate">Create account</button></div><div class="row" style="margin-top:8px"><button data-act="cloudSync">Sync now</button><button data-act="cloudSignOut">Sign out</button></div><p id="cloudInfo" class="muted" aria-live="polite">Firebase project configuration is required to enable cloud sync.</p></div>
+ <div class="card"><h2>Local data</h2><div class="boxes"><div><small>STORAGE USED</small><b>${storageUsedKB()} KB</b></div><div><small>TRANSACTIONS</small><b>${db.rows.length}</b></div><div><small>CATALOGUE</small><b>${db.cat.length}</b></div></div><p class="muted">Last local save is automatic. Cloud sync does not replace local storage.</p></div>`;
+};
+acts.reportDay = id => { const d=$('#reportDate')?.value||today(); sendWA([d]); };
+acts.cloudSignIn = () => window.ILCloud?.signIn($('#cloudEmail')?.value||'', $('#cloudPassword')?.value||'');
+acts.cloudCreate = () => window.ILCloud?.createAccount($('#cloudEmail')?.value||'', $('#cloudPassword')?.value||'');
+acts.cloudSync = () => window.ILCloud?.syncNow();
+acts.cloudSignOut = () => window.ILCloud?.signOut();
+document.addEventListener('input',e=>{if(e.target.id==='paSearch'){const q=e.target.value.toLowerCase();document.querySelectorAll('.pa-item').forEach(x=>x.style.display=x.textContent.toLowerCase().includes(q)?'':'none');}});
+
+/* ---------- Global events ---------- */
+document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t && acts[t.dataset.act]) acts[t.dataset.act](t.dataset.id, t); });
+let qt;
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { qStr = e.target.value; clearTimeout(qt); qt = setTimeout(() => { const g = $('#grid'); if (g) g.innerHTML = gridHtml(); }, 150); }
+  if (e.target.id === 'lq') { ledgerFilter.q = e.target.value; clearTimeout(qt); qt = setTimeout(render, 200); }
+});
+document.addEventListener('dragover', e => { const t = e.target.closest && e.target.closest('.tile-wrap'); if (t) { e.preventDefault(); t.classList.add('drag-over'); } });
+document.addEventListener('dragleave', e => { const t = e.target.closest && e.target.closest('.tile-wrap'); if (t) t.classList.remove('drag-over'); });
+document.addEventListener('drop', e => { const t = e.target.closest && e.target.closest('.tile-wrap'); if (!t) return; e.preventDefault(); t.classList.remove('drag-over'); const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/')); if (f) attachPhotoQuick(t.dataset.dropId, f); else toast('Drop an image file'); });
+document.addEventListener('change', e => {
+  const t = e.target, f = t.dataset.f, id = t.id;
+  if (f === 'store') {
+    const d = t.dataset.d, old = storeOf(d), nv = t.value.trim() || old;
+    snap(); rowsOf(d).forEach(r => { if (r.place === old) r.place = nv; }); db.dayStore[d] = nv;
+    if (old !== nv && db.storeInc[old] != null && db.storeInc[nv] == null) { db.storeInc[nv] = db.storeInc[old]; delete db.storeInc[old]; }
+    save(); render(); return;
+  }
+  if (f === 'pp' || f === 'pon' || f === 'pfrom' || f === 'puntil') {
+    const c = db.cat.find(x => x.id === t.dataset.id); if (!c) return;
+    snap();
+    if (f === 'pp') { c.promoPrice = Math.max(0, +t.value || 0); c.promoOn = c.promoPrice > 0; }
+    if (f === 'pon') c.promoOn = t.checked;
+    if (f === 'pfrom') c.promoFrom = validIso(t.value) ? t.value : '';
+    if (f === 'puntil') c.promoUntil = validIso(t.value) ? t.value : '';
+    c.updatedAt = Date.now(); save(); acts.promos(); return;
+  }
+  if (f) {
+    const r = db.rows.find(x => x.id === t.dataset.id); if (!r) return;
+    snap();
+    r[f] = (f === 'qty' || f === 'price' || f === 'pct') ? Math.max(0, +t.value || 0) : t.value.trim();
+    if (f === 'qty' && r.qty <= 0) { r.deleted = true; r.qty = 0; }
+    save();
+  } else if (id === 'ci') { snap(); db.inc = Math.min(100, Math.max(1, +t.value || 10)); save(); render(); return; }
+  else if (id === 'cd') { curDate = t.value || today(); render(); return; }
+  else if (id === 'lfrom') { ledgerFilter.from = t.value; render(); return; }
+  else if (id === 'lto') { ledgerFilter.to = t.value; render(); return; }
+  else if (id === 'sent') { snap(); db.sentUpTo = t.value; save(); render(); return; }
+  else if (id === 'rec') { snap(); db.received = Math.max(0, +t.value || 0); save(); render(); return; }
+  else if (id === 'autoCutout') { db.autoCutout = t.checked; save(); return; }
+  else return;
+  if (view === 'entries') {
+    const active = document.activeElement, key = active && active.dataset && active.dataset.id ? `[data-id="${active.dataset.id}"][data-f="${active.dataset.f}"]` : null;
+    const pos = active && active.selectionStart;
+    updateEntriesPanels(false);
+    if (key) { const el = document.querySelector(key); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } }
+  } else render();
+});
+
+/* ---------- Theme ---------- */
+function applyTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved) document.documentElement.dataset.theme = saved; else document.documentElement.removeAttribute('data-theme');
+    const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = cur === 'dark' ? '#0e1418' : '#0f766e';
+  } catch (e) {}
+}
+function toggleTheme() {
+  const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = next === 'dark' ? '#0e1418' : '#0f766e';
+}
+applyTheme();
+$('#themeBtn').onclick = toggleTheme;
+$('#undoBtn').onclick = undo;
+$('#redoBtn').onclick = redo;
+
+/* ---------- PWA ---------- */
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#banner').style.display = 'flex'; });
+addEventListener('appinstalled', () => { $('#banner').style.display = 'none'; });
+const net = () => { const e = $('#off'); if (navigator.onLine) { e.textContent = ''; e.style.display = 'none'; } else { e.textContent = 'Offline'; e.style.display = 'inline-block'; } };
+addEventListener('online', net); addEventListener('offline', net); net();
+if (isIOS()) setTimeout(() => { $('#banner').style.display = 'flex'; }, 2500);
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW registration failed', err)));
+
+render();
+</script>
+<script type="module" src="firebase-sync.js"></script>
+</body>
+</html>
